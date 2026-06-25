@@ -12,6 +12,7 @@ RoxygenNote: 7.3.3
 VignetteBuilder: quarto
 Imports:
     dplyr,
+    fda,
     ggplot2,
     rlang,
     tidyr
@@ -32,8 +33,7 @@ Suggests:
     tf,
     tidyverse
 Depends:
-    R (>= 4.1.0),
-    fda
+    R (>= 4.1.0)
 SystemRequirements: Cargo (>= 1.78), rustc
 Config/build/copy-method: link
 LazyData: true
