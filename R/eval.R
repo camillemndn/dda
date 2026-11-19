@@ -18,6 +18,27 @@ dd_eval <- function(ddobj, t) {
   sweep(exp(fda::eval.fd(ddobj, t)), 2, as.numeric(ddobj$constant), "/")
 }
 
+#' Evaluate a functional object at given points
+#'
+#' S3 generic dispatching on the class of `fobj`: an `fd` object is
+#' evaluated with [fda::eval.fd()], a `dd` object (which inherits from `fd`)
+#' with [dd_eval()], so that densities are returned rather than their
+#' log-densities.
+#'
+#' @param fobj A functional object (`fd` or `dd`).
+#' @param t Numeric vector of points at which to evaluate `fobj`.
+#' @return Matrix of values, one column per realization in `fobj`.
+#' @export
+fun_eval <- function(fobj, t) UseMethod("fun_eval")
+
+#' @rdname fun_eval
+#' @export
+fun_eval.fd <- function(fobj, t) fda::eval.fd(t, fobj)
+
+#' @rdname fun_eval
+#' @export
+fun_eval.dd <- function(fobj, t) dd_eval(fobj, t)
+
 #' Evaluate a column of functional objects on a shared grid
 #'
 #' Tidyverse helper used by [plot_funs()]: takes a data frame containing a
@@ -43,7 +64,7 @@ eval_funs <- function(.data, funs, n = 101,
       function(fobj) {
         rangeval <- fobj$basis$rangeval
         x <- x[x >= rangeval[1] & x <= rangeval[2]]
-        data.frame(x = x, y = c(fda::eval.fd(fobj, x)))
+        data.frame(x = x, y = c(fun_eval(fobj, x)))
       }
     )) |>
     dplyr::mutate(id = seq_len(dplyr::n())) |>
