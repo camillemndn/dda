@@ -106,7 +106,7 @@ as_dd <- function(x, ...) UseMethod("as_dd")
 #' @importFrom parallel mclapply
 as_dd.list <- function(x, full_sample = unlist(x), mc.cores = NULL, ...) {
 	if (is.null(mc.cores)) {
-		ddlist <- lapply(x, \(xi) as_dd(xi, full_sample = unlist(x), ...))
+		ddlist <- lapply(x, \(xi) as_dd(xi, full_sample = full_sample, ...))
 	} else {
 		ddlist <- parallel::mclapply(
 			x,
