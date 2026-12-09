@@ -11,15 +11,8 @@ dd(
     norder, breaks = breaks),
   knots_pos = "quantiles",
   breaks = if (is.numeric(sample)) {
-     if (knots_pos == "quantiles") {
-        
-    quantile(full_sample, seq(0, 1, length.out = nbasis - norder + 2))
-     }
-     else
-    {
-         quantile(range(full_sample), seq(0, 1, length.out = nbasis - norder + 2))
-
-        }
+     dd_breaks(full_sample, knots_pos, nbasis,
+    norder)
  } else {
      NULL
  },

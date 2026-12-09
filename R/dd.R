@@ -42,11 +42,7 @@ dd <- function(
 	),
 	knots_pos = "quantiles",
 	breaks = if (is.numeric(sample)) {
-		if (knots_pos == "quantiles") {
-			quantile(full_sample, seq(0, 1, length.out = nbasis - norder + 2))
-		} else {
-			quantile(range(full_sample), seq(0, 1, length.out = nbasis - norder + 2))
-		}
+		dd_breaks(full_sample, knots_pos, nbasis, norder)
 	} else {
 		NULL
 	},
@@ -86,6 +82,23 @@ dd <- function(
 	ddobj
 }
 
+# Knots of the default B-spline basis of `dd()`, taken from the pooled sample.
+# The defaults are those of `dd()`.
+dd_breaks <- function(
+	full_sample,
+	knots_pos = formals(dd)$knots_pos,
+	nbasis = formals(dd)$nbasis,
+	norder = formals(dd)$norder,
+	...
+) {
+	probs <- seq(0, 1, length.out = nbasis - norder + 2)
+	if (knots_pos == "quantiles") {
+		quantile(full_sample, probs)
+	} else {
+		quantile(range(full_sample), probs)
+	}
+}
+
 #' Coerce to a distributional-data object
 #'
 #' @param x Object to coerce: a numeric sample, an `fd`, `dd`, list, or
@@ -105,14 +118,23 @@ as_dd <- function(x, ...) UseMethod("as_dd")
 #' @export
 #' @importFrom parallel mclapply
 as_dd.list <- function(x, full_sample = unlist(x), mc.cores = NULL, ...) {
-	if (is.null(mc.cores)) {
-		ddlist <- lapply(x, \(xi) as_dd(xi, full_sample = full_sample, ...))
+	# For samples, the default breaks depend only on the pooled sample and
+	# the shared arguments, so they are computed once for the whole list.
+	shared_breaks <- length(x) > 0 &&
+		all(vapply(x, is.numeric, logical(1))) &&
+		length(...names()) == ...length() &&
+		all(nzchar(...names())) &&
+		!any(c("breaks", "basis") %in% ...names())
+	as_dd_one <- if (shared_breaks) {
+		breaks <- dd_breaks(full_sample, ...)
+		\(xi) as_dd(xi, full_sample = full_sample, breaks = breaks, ...)
 	} else {
-		ddlist <- parallel::mclapply(
-			x,
-			\(xi) as_dd(xi, full_sample = full_sample, ...),
-			mc.cores = mc.cores
-		)
+		\(xi) as_dd(xi, full_sample = full_sample, ...)
+	}
+	if (is.null(mc.cores)) {
+		ddlist <- lapply(x, as_dd_one)
+	} else {
+		ddlist <- parallel::mclapply(x, as_dd_one, mc.cores = mc.cores)
 	}
 	structure(ddlist, class = c("ddl", "fdl", "list"))
 }
